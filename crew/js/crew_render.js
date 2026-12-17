@@ -785,6 +785,7 @@ function toggleTimeOff() {
 // =============================================================
 // ── Job cards ─────────────────────────────────────────────────
 function typeTag(j) {
+  if (j.added)                    return '<span class="tag tag-added">Added</span>';   // add_visit.js
   if (j.type === 'load-in')       return '<span class="tag tag-load">Load-in</span>';
   if (j.type === 'install')       return '<span class="tag tag-install">Install</span>';
   if (j.interval === 'Quarterly') return '<span class="tag tag-qtr">Quarterly</span>';
@@ -812,15 +813,18 @@ function renderJobs(cid, jobs, teamClass) {
     el.innerHTML = '<div class="empty">Loading&#8230;</div>';
     return;
   }
-  if (!jobs || !jobs.length) {
-    el.innerHTML = '<div class="empty">No jobs scheduled</div>';
-    return;
-  }
-
   // Compute once per renderJobs call — which team's WR button to show
   const _slug   = getUserTeamSlug();
   // Leads can file Work Records for any team's jobs, not just their own.
   const _showWR = !_slug || teamClass.startsWith(_slug) || isLeadUser();
+  // "+ Add a client to this day" (add_visit.js) -- same people who can file
+  // this team's work records.
+  const _addBtn = (_showWR && typeof addVisitButtonHtml === 'function') ? addVisitButtonHtml(cid) : '';
+
+  if (!jobs || !jobs.length) {
+    el.innerHTML = '<div class="empty">No jobs scheduled</div>' + _addBtn;
+    return;
+  }
 
 
   jobs.forEach(j => {
@@ -840,7 +844,7 @@ function renderJobs(cid, jobs, teamClass) {
     card.innerHTML = `
       <div class="job-top" onclick="toggle('${j.id}')">
         <div class="jtc">
-          <div class="jtime">${j.allDay ? 'All day' : j.time}</div>
+          <div class="jtime">${j.added ? 'Added' : j.allDay ? 'All day' : j.time}</div>
           <div class="jdur">${j.dur}</div>
         </div>
         <div class="vline"></div>
@@ -856,7 +860,8 @@ function renderJobs(cid, jobs, teamClass) {
       </div>
       <div class="job-body">
         ${j.warn ? `<div class="drow"><span class="dlabel">Alert</span><span class="dval warn">${esc(j.warn)}</span></div>` : ''}
-        ${!j.allDay ? `<div class="drow"><span class="dlabel">Time</span><span class="dval">${j.time} &ndash; ${j.end} (${j.dur})</span></div>` : ''}
+        ${j.added ? `<div class="drow"><span class="dlabel">Added</span><span class="dval">Not on the calendar &mdash; added by ${esc(j.addedBy || 'the crew')}</span></div>` : ''}
+        ${!j.allDay && !j.added ? `<div class="drow"><span class="dlabel">Time</span><span class="dval">${j.time} &ndash; ${j.end} (${j.dur})</span></div>` : ''}
         ${clientBlock}
         ${!isLoad ? `
           <div class="action-row">
@@ -879,6 +884,8 @@ function renderJobs(cid, jobs, teamClass) {
               &#128203; Create Work Record${(typeof savedRecords !== 'undefined' && savedRecords[j.id] && !savedRecords[j.id].submitted) ? '<span class="saved-badge">saved</span>' : ''}
             </button>` : ''}
             <button class="abtn abtn-hide" onclick="hideJob('${j.id}');event.stopPropagation()">&#8722; Minimize</button>
+            ${j.added && !(typeof savedRecords !== 'undefined' && savedRecords[j.id] && savedRecords[j.id].submitted) && typeof removeAddedVisit === 'function'
+              ? `<button class="abtn abtn-remove-added" onclick="removeAddedVisit('${j.id}');event.stopPropagation()">&#10005; Remove added visit</button>` : ''}
           </div>` : ''}
       </div>`;
 
@@ -890,6 +897,7 @@ function renderJobs(cid, jobs, teamClass) {
       _renderLocatorList(j.id, '');
     }
   });
+  if (_addBtn) el.insertAdjacentHTML('beforeend', _addBtn);
 }
 
 
