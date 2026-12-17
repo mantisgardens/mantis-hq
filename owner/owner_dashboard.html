@@ -10,7 +10,7 @@
   <meta http-equiv="Expires" content="0"/>
   <title>Mantis Gardens — Owner Portal</title>
   <link rel="icon" type="image/x-icon" href="img/favicon.ico">
-  <link rel="stylesheet" href="css/owner.css?v=62">
+  <link rel="stylesheet" href="css/owner.css?v=63">
 </head>
 <body>
 
@@ -325,6 +325,16 @@
     </div>
     <div class="notes-info-bar">
       Edit notes for each crew group below. Select a tab, make your changes, then press <b>Save</b> — changes are not applied until saved. Use the &#9650;&#9660; arrows on an item to reorder it. Removed something by accident? Press <b>Undo</b> (or Ctrl+Z) before you save. Crews will see updated notes on their next morning brief load.
+    </div>
+
+    <!-- Notes for: today, or a later date being prepared (owner_dashboard.js setNotesDate) -->
+    <div class="notes-date-bar" id="notes-date-bar">
+      <label class="notes-date-label" for="notes-date">Notes for</label>
+      <input type="date" id="notes-date" class="notes-date-input" onchange="setNotesDate(this.value)">
+      <button class="action-btn" type="button" onclick="setNotesDate('')">Today</button>
+      <button class="action-btn notes-cancel-sched" type="button" id="notes-cancel-sched" onclick="cancelScheduledNotes()" style="display:none">&#10005; Cancel prepared notes for this tab</button>
+      <div class="notes-date-status" id="notes-date-status"></div>
+      <div class="notes-waiting" id="notes-waiting" style="display:none"></div>
     </div>
 
     <!-- Team sub-tabs -->
@@ -662,7 +672,7 @@
 <script src="../config.js?v=26"></script>
   <script src="js/owner_config.js?v=26"></script>
 <script src="js/session_timeout.js?v=27"></script>
-<script src="js/owner_dashboard.js?v=84"></script>
+<script src="js/owner_dashboard.js?v=85"></script>
 <script src="js/owner_scheduler.js?v=17"></script>
 <script src="js/owner_scheduler_import.js?v=2"></script>
 </body>
