@@ -1,0 +1,36 @@
+/* =============================================================
+   add_visit.css
+   Mantis Gardens — "+ Add a client to this day" (js/add_visit.js).
+   Uses the colors and font sizes from mantis_crew_panel.css.
+   ============================================================= */
+.av-add-btn{display:block;width:100%;margin:8px 0 4px;padding:11px;font-family:var(--font-body);font-size:var(--fs-small);
+  color:var(--g);background:none;border:1.5px dashed var(--g4);border-radius:8px;cursor:pointer}
+.av-add-btn:hover{background:var(--g3)}
+.tag-added{background:var(--a3);color:var(--a);border:1px solid var(--a)}
+.abtn-remove-added{background:none;color:var(--rd);border-color:var(--rd)}
+
+.av-overlay{position:fixed;inset:0;background:rgba(28,26,20,0.55);display:none;align-items:flex-end;justify-content:center;z-index:2000}
+.av-overlay.open{display:flex}
+.av-box{background:#fff;width:100%;max-width:560px;max-height:88vh;overflow-y:auto;border-radius:16px 16px 0 0;padding:20px 18px 24px;
+  font-family:var(--font-body);color:var(--ink);box-sizing:border-box}
+@media (min-width:600px){.av-overlay{align-items:center}.av-box{border-radius:16px}}
+.av-title{font-family:var(--font-display);font-size:var(--fs-title)}
+.av-sub{font-family:var(--font-mono);font-size:var(--fs-tiny);color:var(--ink3);margin:4px 0 12px;text-transform:uppercase;letter-spacing:0.05em}
+.av-search{width:100%;box-sizing:border-box;padding:12px;font-family:var(--font-body);font-size:16px;border:1px solid var(--bg3);border-radius:8px;background:var(--bg)}
+.av-results{margin-top:10px;max-height:50vh;overflow-y:auto}
+.av-result{display:block;width:100%;text-align:left;padding:10px 12px;margin-bottom:6px;background:var(--bg);border:1px solid var(--bg3);
+  border-radius:8px;cursor:pointer;font-family:var(--font-body);color:var(--ink)}
+.av-result:hover{border-color:var(--g4);background:var(--g3)}
+.av-name{display:block;font-size:var(--fs-body);font-weight:500}
+.av-addr{display:block;font-size:var(--fs-tiny);color:var(--ink3);margin-top:2px}
+.av-note{font-family:var(--font-mono);font-size:var(--fs-tiny);color:var(--a);font-weight:400}
+.av-empty{padding:14px 4px;color:var(--ink3);font-size:var(--fs-small);text-align:center}
+.av-confirm{font-size:var(--fs-body);line-height:1.5;margin:4px 0 6px}
+.av-confirm .av-addr{display:inline}
+.av-hint{font-size:var(--fs-tiny);color:var(--ink3);margin-top:8px}
+.av-btn{display:block;width:100%;margin-top:10px;padding:13px;font-family:var(--font-body);font-size:var(--fs-body);
+  border-radius:10px;border:1px solid var(--bg3);background:var(--bg);color:var(--ink);cursor:pointer}
+.av-primary{background:var(--g);border-color:var(--g);color:#fff;font-weight:500}
+.av-primary:disabled{opacity:0.6}
+.av-ghost{background:none;border:none;color:var(--ink3);font-size:var(--fs-small)}
+.av-error{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fbe9e9;color:var(--rd);font-size:var(--fs-small)}
