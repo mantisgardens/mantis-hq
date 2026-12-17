@@ -761,3 +761,17 @@ details[open] .form-extra-summary::before{transform:rotate(90deg)}
 .tc-cell-addable:hover{background:var(--g3)!important;outline:1px dashed var(--g4)}
 
 .action-btn:disabled{opacity:.45;cursor:default}
+
+/* Morning Notes: notes for a later date (owner_dashboard.js setNotesDate) */
+.notes-date-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 18px;border-bottom:1px solid var(--bg3);background:#fff}
+.notes-date-bar.future{background:#fdf6e3;border-bottom-color:#e8d090}
+.notes-date-label{font-weight:600;color:var(--ink2)}
+.notes-date-input{font-family:inherit;font-size:var(--fs-body);padding:5px 8px;border:1px solid var(--bg3);border-radius:6px;background:#fff}
+.notes-cancel-sched{color:#a33;border-color:#e3b4b4}
+.notes-date-status{flex-basis:100%;font-size:var(--fs-body);color:var(--ink3);line-height:1.45}
+.notes-date-bar.future .notes-date-status{color:#7a5410}
+.notes-waiting{flex-basis:100%;font-size:var(--fs-body);color:var(--ink3)}
+.notes-waiting-date{font-family:inherit;font-size:var(--fs-body);background:none;border:none;padding:0;color:var(--g);text-decoration:underline;cursor:pointer}
+.notes-waiting-date.active{font-weight:700}
+.notes-waiting-tabs{color:var(--ink3)}
+.notes-tab.has-scheduled::after{content:'';position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:#d08a10}
