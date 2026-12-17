@@ -399,6 +399,8 @@ const OWNER_ACTION_PATHS = {
   ownerClearLoginLog: '/owner/login-log/clear',
   ownerGetNotes: '/owner/notes',
   ownerSaveNotes: '/owner/notes',
+  ownerGetScheduledNotes: '/owner/notes/scheduled',
+  ownerCancelScheduledNotes: '/owner/notes/scheduled/cancel',
   ownerSaveClient: '/owner/clients',
   ownerDeleteClient: '/owner/clients/delete',
   ownerClientDocs: '/owner/clients/docs',
@@ -1417,6 +1419,12 @@ let notesData     = null;   // { t1, t2, t3, install } — sections per team
 let notesPristine = null;   // deep-cloned snapshot of the last loaded/saved state
 let currentTeam   = 't1';   // which team tab is active
 let notesDirty    = false;  // unsaved changes flag
+// Notes prepared in advance (backend lib/scheduledNotes.js). notesDate is
+// null for today, or 'YYYY-MM-DD' for a later date being prepared.
+let notesDate          = null;
+let notesToday         = null;   // today's date per the server (Pacific)
+let notesScheduledTabs = [];     // tabs with notes saved for exactly notesDate
+let notesWaiting       = [];     // [{ date, tab, savedBy, savedAt }] all notes waiting for a later date
 
 const NOTES_TEAM_LABELS = {
   t1: 'Maint Team 1', t2: 'Maint Team 2', t3: 'Maint Team 3',
@@ -1871,8 +1879,11 @@ async function loadNotes() {
   const editor = document.getElementById('notes-editor');
   editor.innerHTML = `<div class="empty-state"><span class="doc-loading-spinner"></span> Loading notes…</div>`;
   try {
-    const data = await ownerFetch('ownerGetNotes');
+    const data = await ownerFetch('ownerGetNotes', notesDate ? '&date=' + encodeURIComponent(notesDate) : '');
     notesData  = data.tabs || { t1: [], t2: [], t3: [], install: [] };
+    notesToday = data.today || notesToday;
+    notesScheduledTabs = data.scheduledTabs || [];
+    loadWaitingNotes();
     notesPristine = JSON.parse(JSON.stringify(notesData));
     notesUndoReset();
     setStatus('notes', 'live', 'Notes: loaded');
@@ -1906,6 +1917,79 @@ function switchNotesTeam(team) {
     btn.classList.toggle('active', btn.dataset.notesteam === team);
   });
   renderNotesEditor();
+  renderNotesDateBar();
+}
+
+// ── Notes for a later date ────────────────────────────────────
+const _notesDayLabel = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+// Pick the date being edited: '' or today = today's notes.
+function setNotesDate(value) {
+  const next = (value && value !== notesToday) ? value : null;
+  if (next === notesDate) { renderNotesDateBar(); return; }
+  if (next && notesToday && next < notesToday) { showToast('That date has passed.'); renderNotesDateBar(); return; }
+  if (notesDirty && !confirm('You have unsaved changes. Switch date anyway? They will be lost.')) { renderNotesDateBar(); return; }
+  notesDirty = false;
+  const btn = document.getElementById('notes-save-btn');
+  if (btn) btn.classList.remove('unsaved');
+  notesDate = next;
+  notesData = null;
+  renderNotesDateBar();
+  loadNotes();
+}
+
+async function loadWaitingNotes() {
+  try {
+    const data = await ownerFetch('ownerGetScheduledNotes');
+    notesWaiting = data.items || [];
+    if (data.today) notesToday = data.today;
+  } catch (e) { notesWaiting = []; }
+  renderNotesDateBar();
+}
+
+function renderNotesDateBar() {
+  const input = document.getElementById('notes-date');
+  if (!input) return;
+  if (notesToday) input.min = notesToday;
+  input.value = notesDate || notesToday || '';
+  const status = document.getElementById('notes-date-status');
+  const bar = document.getElementById('notes-date-bar');
+  if (bar) bar.classList.toggle('future', !!notesDate);
+  if (status) {
+    status.innerHTML = notesDate
+      ? `<b>Preparing notes for ${esc(_notesDayLabel(notesDate))}.</b> Saved notes replace this tab&rsquo;s notes at midnight that day and stay until changed. Today&rsquo;s notes are not affected.`
+      : `<b>Today&rsquo;s notes.</b> Saving changes what crews see now. To prepare notes for another day, pick its date.`;
+  }
+  const cancel = document.getElementById('notes-cancel-sched');
+  if (cancel) cancel.style.display = (notesDate && notesScheduledTabs.includes(currentTeam)) ? '' : 'none';
+  // Tabs with notes saved for the date being shown get a dot.
+  document.querySelectorAll('.notes-tab').forEach(b => b.classList.toggle('has-scheduled', !!notesDate && notesScheduledTabs.includes(b.dataset.notesteam)));
+  // Every date with notes waiting, each a link to that date.
+  const list = document.getElementById('notes-waiting');
+  if (list) {
+    const byDate = {};
+    notesWaiting.forEach(n => { (byDate[n.date] = byDate[n.date] || []).push(NOTES_TEAM_LABELS[n.tab] || n.tab); });
+    const dates = Object.keys(byDate).sort();
+    list.innerHTML = dates.length
+      ? 'Notes waiting: ' + dates.map(d => `<button class="notes-waiting-date${d === notesDate ? ' active' : ''}" onclick="setNotesDate('${d}')">${esc(_notesDayLabel(d))}</button> <span class="notes-waiting-tabs">${esc(byDate[d].join(', '))}</span>`).join(' &middot; ')
+      : '';
+    list.style.display = dates.length ? '' : 'none';
+  }
+}
+
+async function cancelScheduledNotes() {
+  if (!notesDate) return;
+  const label = NOTES_TEAM_LABELS[currentTeam] || currentTeam;
+  if (!confirm(`Cancel the ${label} notes prepared for ${_notesDayLabel(notesDate)}? That morning this tab will keep whatever notes it has then.`)) return;
+  try {
+    await ownerPost('ownerCancelScheduledNotes', { date: notesDate, tab: currentTeam });
+    showToast('Prepared notes cancelled');
+    notesDirty = false;
+    notesData = null;
+    loadNotes();
+  } catch (e) {
+    showToast('Cancel failed: ' + e.message);
+  }
 }
 
 function renderNotesEditor() {
@@ -2182,6 +2266,7 @@ async function saveNotes() {
   setStatus('notes', 'loading', 'Notes: saving…');
   try {
     const payload = { tab: currentTeam };
+    if (notesDate) payload.date = notesDate;          // a later date: saved now, applied that morning
     if (currentTeam === 'leads') {
       payload.leadsData = notesData.leads;
     } else {
@@ -2213,7 +2298,13 @@ async function saveNotes() {
       }
     }
     setStatus('notes', 'live', 'Notes: saved ✓');
-    showToast('Notes saved ✓');
+    if (notesDate) {
+      if (!notesScheduledTabs.includes(currentTeam)) notesScheduledTabs.push(currentTeam);
+      showToast(`Notes saved for ${_notesDayLabel(notesDate)} ✓`);
+      loadWaitingNotes();
+    } else {
+      showToast('Notes saved ✓');
+    }
   } catch(err) {
     setStatus('notes', 'error', 'Notes: save failed');
     showToast('Save failed: ' + err.message);
